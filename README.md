@@ -7,7 +7,8 @@ frameworks, and the server side (answering requests) against Node, Bun and PHP.
 Both run a checkout of [quillolang/quillo](https://github.com/quillolang/quillo)
 beside this one (`../quillo`, or `QUILLO_DIR=/path/to/quillo`), built with
 `cargo build --release`. The browser suite also uses its headless-Chrome runner,
-`tests/browser/run.js`. `ui/sample-run.log` is the output of one full browser run.
+`tests/browser/run.js`. `ui/sample-run.log` and `server/sample-run.log` are the output
+of the runs the figures below come from.
 
 ## In the browser: `ui`
 
@@ -28,26 +29,32 @@ Medians of 15 runs per page load, then the median of the loads.
 node ui/run.js 3                      # or: node ui/run.js 3 vanilla,quillo,solid
 ```
 
-On an Apple M-series laptop (10 cores), Chrome headless, October 2026:
+Quillo 0.8.27 (`13c1c2d`, the release build), on an Apple M-series laptop (10 cores),
+Chrome 158 headless, December 2026:
 
 | | vanilla | **Quillo** | Solid | Svelte | Vue | Preact | React |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| create 1,000 rows | 10.7 | **11.1** | 10.5 | 10.7 | 12.3 | 13.6 | 12.2 |
-| replace 1,000 rows | 11.1 | **11.9** | 11.7 | 12.0 | 13.1 | 15.7 | 15.3 |
-| update every 10th row | 2.3 | **2.5** | 2.4 | 2.3 | 3.4 | 3.0 | 2.7 |
+| create 1,000 rows | 10.5 | **10.9** | 10.2 | 10.4 | 11.7 | 12.9 | 12.2 |
+| replace 1,000 rows | 11.0 | **11.6** | 11.4 | 11.7 | 12.7 | 15.4 | 15.4 |
+| update every 10th row | 2.3 | **2.5** | 2.3 | 2.4 | 3.4 | 3.0 | 2.7 |
 | select a row | 0.1 | **0.1** | 0.1 | 0.2 | 1.0 | 0.4 | 0.3 |
-| swap two rows | 0.9 | **0.9** | 0.9 | 1.0 | 1.8 | 11.5 | 12.0 |
-| remove a row | 0.9 | **0.9** | 0.9 | 0.9 | 1.9 | 1.1 | 1.1 |
-| create 10,000 rows | 119 | **131** | 122 | 127 | 139 | 159 | 216 |
-| append 1,000 rows | 12.0 | **13.0** | 12.4 | 12.6 | 15.1 | 16.7 | 14.5 |
-| clear 1,000 rows | 1.0 | **1.2** | 1.2 | 1.3 | 1.4 | 1.4 | 3.6 |
-| **geometric mean** (over the fastest) | 1.00 | **1.07** | 1.04 | 1.15 | 1.78 | 1.94 | 2.08 |
-| script only, geometric mean | 1.00 | **2.08** | 1.83 | 2.12 | 9.11 | 6.14 | 6.94 |
-| JS heap with 1,000 rows (MB) | 0.78 | **1.86** | 1.71 | 2.05 | 3.34 | 3.17 | 3.71 |
-| scripts, compressed (KB) | 0 | **13.1** | 6.5 | 13.1 | 64.1 | 8.5 | 58.2 |
+| swap two rows | 0.8 | **1.0** | 0.9 | 1.0 | 1.7 | 10.2 | 11.2 |
+| remove a row | 0.8 | **0.8** | 0.9 | 0.9 | 1.6 | 1.1 | 1.0 |
+| create 10,000 rows | 107 | **117** | 115 | 112 | 123 | 141 | 210 |
+| append 1,000 rows | 11.7 | **12.0** | 11.9 | 12.2 | 14.3 | 15.3 | 14.4 |
+| clear 1,000 rows | 1.0 | **1.1** | 1.2 | 1.2 | 1.3 | 1.3 | 2.4 |
+| **geometric mean** (over the fastest) | 1.00 | **1.07** | 1.06 | 1.17 | 1.75 | 1.92 | 2.03 |
+| script only, geometric mean | 1.00 | **2.02** | 1.89 | 2.04 | 8.83 | 6.32 | 7.07 |
+| JS heap with 1,000 rows (MB) | 0.79 | **2.17** | 1.72 | 2.05 | 3.34 | 3.17 | 3.70 |
+| scripts, compressed (KB) | 0 | **29.2** | 6.5 | 13.1 | 64.1 | 8.5 | 58.2 |
 
 Times in milliseconds. Quillo's script includes its whole runtime (standard
-library, resuming the server's HTML, live updates), compressed.
+library, resuming the server's HTML, live updates), gzipped as Quillo serves it.
+
+A time under the clock's resolution reads 0.0 and is counted as 0.005 ms in the means,
+so a run where vanilla's `select` reads 0.0 makes every other page's mean higher (one
+of the two runs that day had it, and each mean rose by about 1.4×); the figures above
+are from a run where it did not.
 
 ## On the server: `server`
 
@@ -76,8 +83,27 @@ on one process each and then on several (`--instances`, Node's cluster, Bun's
 `reusePort`, as many PHP workers); `BENCH_JSON=file` also writes every figure.
 
 Figures are published here only when measured with a current Quillo build, named
-by its commit, all runtimes in one run on an otherwise idle machine. They will be
-added for the next one.
+by its commit, all runtimes in one run on an otherwise idle machine. Quillo 0.8.27
+(`13c1c2d`, the release build), Node 24.11, Bun 1.4.3, PHP 8.6 with php-fpm behind
+nginx, on an Apple M-series laptop (10 cores), December 2026, 8 seconds each
+(`node server/run.cjs 8 quillo,node,bun,fpm`; FrankenPHP was not installed).
+Requests a second, and p99 latency in milliseconds:
+
+| one process | **Quillo** | Node | Bun | php-fpm |
+|---|---:|---:|---:|---:|
+| text | **247.2k** (0.3) | 153.2k (0.8) | 225.0k (0.5) | 25.3k (2.8) |
+| JSON | **242.7k** (0.3) | 152.1k (0.8) | 229.8k (0.5) | 25.3k (2.6) |
+| fortunes | **178.5k** (0.4) | 85.9k (1.4) | 170.5k (0.7) | 23.1k (2.9) |
+| fortunes from SQLite | **124.7k** (0.6) | 55.3k (2.1) | 114.6k (1.0) | 20.8k (3.2) |
+| compute | **26.1k** (2.5) | 24.1k (5.0) | 23.6k (4.9) | 14.2k (4.7) |
+
+| 6 processes | **Quillo** | Node | Bun | php-fpm |
+|---|---:|---:|---:|---:|
+| text | **194.7k** (0.4) | 193.2k (0.5) | 225.8k (0.5) | 64.4k (1.2) |
+| JSON | **195.4k** (0.4) | 194.0k (0.5) | 227.1k (0.5) | 62.5k (1.3) |
+| fortunes | **194.8k** (0.4) | 186.0k (0.6) | 171.6k (0.7) | 55.7k (1.4) |
+| fortunes from SQLite | **193.1k** (0.5) | 148.7k (0.8) | 114.6k (1.0) | 54.8k (1.3) |
+| compute | **133.6k** (0.6) | 108.3k (1.1) | 23.7k (4.9) | 49.8k (1.4) |
 
 Reading them: with several processes, macOS does not spread connections across
 Bun's `reusePort` sockets, so Bun stays at one process's figures; and for text and
