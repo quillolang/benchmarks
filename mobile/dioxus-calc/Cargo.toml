@@ -1,0 +1,34 @@
+[package]
+name = "dioxus-calc"
+version = "1.0.0"
+edition = "2021"
+description = "Quillo Calc (quillo: mobile/examples/calculator), written again in Dioxus, to compare size and memory on a phone"
+publish = false
+
+[dependencies]
+dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks", "launch", "document"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+jiff = { version = "0.2", features = ["tzdb-bundle-always"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = "0.3"
+objc2-ui-kit = "0.3"
+objc2-user-notifications = "0.3"
+
+[features]
+default = []
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]
+
+# What a release of an app is usually built with: small, whole-program, no unwinding tables.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
